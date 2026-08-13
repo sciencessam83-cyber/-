@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>광합성 측정 시뮬레이션</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { box-sizing: border-box; font-family: 'Malgun Gothic', sans-serif; }
+        body { background-color: #f4f6f9; margin: 0; padding: 20px; display: flex; justify-content: center; }
+        .container { width: 100%; max-width: 800px; background: white; border-radius: 12px; padding: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .header { text-align: center; border-bottom: 2px solid #eee; padding-bottom: 15px; margin-bottom: 20px; }
+        .main-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        @media (max-width: 600px) { .main-layout { grid-template-columns: 1fr; } }
+        .chamber-box { background: #eef7fe; border-radius: 10px; padding: 15px; text-align: center; }
+        .sensor-tag { background: #0088cc; color: white; padding: 5px 10px; border-radius: 15px; font-size: 13px; font-weight: bold; display: inline-block; margin: 2px; }
+        .control-panel { background: #fafafa; border: 1px solid #ddd; padding: 15px; border-radius: 10px; margin-top: 15px; }
+        .btn { width: 100%; padding: 12px; font-size: 16px; font-weight: bold; color: white; background: #007bff; border: none; border-radius: 8px; cursor: pointer; }
+        .btn:disabled { background: #ccc; }
+        .chart-box { height: 300px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h2>🌱 광합성에 필요한 물질과 산물 확인하기</h2>
+        <p>시뮬레이션을 시작하여 산소와 이산화 탄소 농도 변화를 측정해보세요.</p>
+    </div>
+
+    <div class="main-layout">
+        <div>
+            <div class="chamber-box">
+                <span class="sensor-tag">산소: <span id="o2-val">21.0</span>%</span>
+                <span class="sensor-tag" style="background:#e65100;">CO₂: <span id="co2-val">400</span>ppm</span>
+                <div style="font-size: 60px; margin-top: 20px;">🌿🧪</div>
+            </div>
+
+            <div class="control-panel">
+                <label style="font-weight: bold;">빛의 세기: <span id="light-val">50</span>%</label>
+                <input type="range" id="light-slider" min="10" max="100" value="50" style="width:100%; margin: 10px 0 15px 0;">
+                <button id="start-btn" class="btn" onclick="startExperiment()">🚀 측정 시작하기</button>
+            </div>
+        </div>
+
+        <div>
+            <div class="chart-box">
+                <canvas id="experimentChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let chart, timer, timeStep = 0;
+    const ctx = document.getElementById('experimentChart').getContext('2d');
+    chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [
+                { label: '산소 (%)', borderColor: '#0088cc', data: [], fill: false, yAxisID: 'y' },
+                { label: 'CO₂ (ppm)', borderColor: '#e65100', data: [], fill: false, yAxisID: 'y1' }
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            scales: {
+                x: { title: { display: true, text: '시간 (분)' } },
+                y: { type: 'linear', display: true, position: 'left', min: 20, max: 25 },
+                y1: { type: 'linear', display: true, position: 'right', min: 100, max: 500, grid: { drawOnChartArea: false } }
+            }
+        }
+    });
+
+    document.getElementById('light-slider').addEventListener('input', (e) => {
+        document.getElementById('light-val').innerText = e.target.value;
+    });
+
+    function startExperiment() {
+        const btn = document.getElementById('start-btn');
+        btn.disabled = true;
+        timeStep = 0;
+        chart.data.labels = [];
+        chart.data.datasets[0].data = [];
+        chart.data.datasets[1].data = [];
+        chart.update();
+
+        const lightFactor = parseInt(document.getElementById('light-slider').value) / 50;
+
+        timer = setInterval(() => {
+            timeStep += 1;
+            let o2 = 21.0 + (1.5 * lightFactor * (1 - Math.exp(-0.3 * timeStep))) + (Math.random() * 0.05);
+            let co2 = 400 - (180 * lightFactor * (1 - Math.exp(-0.3 * timeStep))) + (Math.random() * 5);
+
+            document.getElementById('o2-val').innerText = o2.toFixed(1);
+            document.getElementById('co2-val').innerText = Math.round(co2);
+
+            chart.data.labels.push(timeStep + '분');
+            chart.data.datasets[0].data.push(o2.toFixed(2));
+            chart.data.datasets[1].data.push(Math.round(co2));
+            chart.update();
+
+            if (timeStep >= 10) {
+                clearInterval(timer);
+                btn.disabled = false;
+                btn.innerText = "🔄 다시 실험하기";
+            }
+        }, 500);
+    }
+</script>
+</body>
+</html>
